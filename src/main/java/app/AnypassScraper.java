@@ -3,7 +3,13 @@ package app;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitUntilState;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -68,11 +74,44 @@ public class AnypassScraper {
     private static final String NO_PARTIAL = "バラ購入不可";
 
     /**
-     * Ждём либо ссылки на лоты, либо счётчик "出品数" (он есть и при 0 лотов).
+     * Ждём, пока карточки наполнятся: на странице столько же знаков "¥",
+     * сколько ссылок на лоты. Либо счётчик "出品数" (он есть и при 0 лотов).
      */
     private static final String READY_JS = """
-            () => !!document.querySelector('a[href*="/resale/"]')
-                || (document.body.innerText || '').includes('出品数')
+            () => {
+                const links = [...document.querySelectorAll('a[href*="/resale/"]')];
+                const text = document.body.innerText || '';
+                if (links.length === 0) {
+                    return text.includes('出品数');
+                }
+                return (text.match(/¥/g) || []).length >= links.length;
+            }
+            """;
+
+    /**
+     * Для каждой ссылки на лот возвращает [href, текст карточки, HTML карточки].
+     * Если у самой ссылки нет текста с ценой (ссылка-накладка), поднимаемся
+     * к родителю, пока он содержит не больше одного лота.
+     */
+    private static final String LISTINGS_JS = """
+            els => els.map(a => {
+                const distinct = el => new Set(
+                    [...el.querySelectorAll('a[href*="/resale/"]')]
+                        .map(x => x.href.split('?')[0])
+                ).size;
+                const read = el => (el.innerText || '').trim()
+                    || (el.textContent || '').trim();
+                let node = a;
+                let text = read(a);
+                while (!text.includes('¥')
+                       && node.parentElement
+                       && node.parentElement !== document.body
+                       && distinct(node.parentElement) <= 1) {
+                    node = node.parentElement;
+                    text = read(node);
+                }
+                return [a.href, text, (node.outerHTML || '').slice(0, 800)];
+            })
             """;
 
     private static final String NEXT_URL_JS = """
@@ -125,7 +164,8 @@ public class AnypassScraper {
      * При обрыве после частичного сбора бросает
      * {@link TixxaScraper.PartialScrapeException} с собранными лотами.
      */
-    public List<Lot> scrape(Page page) {
+    public List<Lot> scrapeAll(Page page) {
+
         Map<String, Lot> lots = new LinkedHashMap<>();
         Map<String, Event> events = new HashMap<>();
         Set<String> visited = new HashSet<>();
@@ -278,11 +318,12 @@ public class AnypassScraper {
 
         Object res = page.evalOnSelectorAll(
                 "a[href*='/resale/']",
-                "els => els.map(e => [e.href, e.innerText])"
+                LISTINGS_JS
         );
 
         Set<String> seen = new HashSet<>();
         int invalid = 0;
+        boolean dumped = false;
 
         for (Object o : (List<?>) res) {
 
@@ -310,11 +351,19 @@ public class AnypassScraper {
                 listing = parseListing(text);
             } catch (IllegalArgumentException ex) {
 
-                LOG.warn(
-                        "anypass.invalidListing page={} text={}",
-                        pageNumber,
-                        text.substring(0, Math.min(text.length(), 300))
-                );
+                // подробности только для первого битого лота на странице
+                if (!dumped) {
+
+                    dumped = true;
+
+                    LOG.warn(
+                            "anypass.invalidListing page={} href={} text={} html={}",
+                            pageNumber,
+                            href,
+                            text.substring(0, Math.min(text.length(), 300)),
+                            String.valueOf(r.get(2)).replaceAll("\\s+", " ")
+                    );
+                }
 
                 invalid++;
                 continue;
@@ -354,11 +403,7 @@ public class AnypassScraper {
                                 .setTimeout(30_000)
                 );
 
-                page.waitForFunction(
-                        READY_JS,
-                        null,
-                        new Page.WaitForFunctionOptions().setTimeout(10_000)
-                );
+                waitForListing(page);
 
                 return true;
 
@@ -378,6 +423,27 @@ public class AnypassScraper {
         LOG.error("anypass.navigation.exhausted page={}", pageNumber(url));
 
         return false;
+    }
+
+    /**
+     * Ожидание наполнения карточек. Таймаут не фатален: дальше разбор сам
+     * решит, есть ли на странице нормальные лоты.
+     */
+    private void waitForListing(Page page) {
+
+        try {
+            page.waitForFunction(
+                    READY_JS,
+                    null,
+                    new Page.WaitForFunctionOptions().setTimeout(10_000)
+            );
+        } catch (Exception ex) {
+            LOG.warn(
+                    "anypass.listing.wait.failed url={} reason={}",
+                    page.url(),
+                    shortReason(ex)
+            );
+        }
     }
 
     private String nextPageUrl(Page page) {
