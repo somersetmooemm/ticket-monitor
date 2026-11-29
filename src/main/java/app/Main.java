@@ -1,4 +1,3 @@
-
 package app;
 
 import com.microsoft.playwright.*;
@@ -35,6 +34,13 @@ public class Main {
         return (long) failed * 4 >= total;
     }
 
+    /**
+     * Японский сайт открываем с японской локалью, остальные с en-US.
+     */
+    static String localeFor(String platform) {
+        return "anypass".equals(platform) ? "ja-JP" : "en-US";
+    }
+
     public static void main(String[] args) throws Exception {
 
         List<Event> events = EventsLoader.load();
@@ -62,6 +68,7 @@ public class Main {
 
             TixxaScraper tixxa = new TixxaScraper();
             TixbayScraper tixbay = new TixbayScraper();
+            AnypassScraper anypass = new AnypassScraper();
 
             for (Event e : events) {
 
@@ -73,7 +80,7 @@ public class Main {
                 BrowserContext ctx = browser.newContext(
                         new Browser.NewContextOptions()
                                 .setUserAgent(UA)
-                                .setLocale("en-US")
+                                .setLocale(localeFor(e.platform()))
                                 .setViewportSize(1400, 1000)
                 );
 
@@ -84,6 +91,7 @@ public class Main {
                     List<Lot> lots = switch (e.platform()) {
                         case "tixxa" -> tixxa.scrape(page, e);
                         case "tixbay" -> tixbay.scrape(page, e);
+                        case "anypass" -> anypass.scrape(page);
                         default -> throw new IllegalArgumentException(
                                 "Неизвестная площадка: " + e.platform()
                         );
