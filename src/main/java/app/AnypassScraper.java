@@ -126,7 +126,6 @@ public class AnypassScraper {
      * {@link TixxaScraper.PartialScrapeException} с собранными лотами.
      */
     public List<Lot> scrape(Page page) {
-
         Map<String, Lot> lots = new LinkedHashMap<>();
         Map<String, Event> events = new HashMap<>();
         Set<String> visited = new HashSet<>();
