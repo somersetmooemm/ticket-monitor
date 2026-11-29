@@ -3,12 +3,7 @@ package app;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitUntilState;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -70,11 +65,17 @@ public class TixxaScraper {
      * Состояние страницы до сбора лотов.
      */
     enum PageState {
-        /** На странице есть лоты, собираем. */
+        /**
+         * На странице есть лоты, собираем.
+         */
         CONTINUE,
-        /** Пустая страница после непустых: выгрузка закончена. */
+        /**
+         * Пустая страница после непустых: выгрузка закончена.
+         */
         FINISH,
-        /** Пустая первая страница: у события нет лотов. */
+        /**
+         * Пустая первая страница: у события нет лотов.
+         */
         EMPTY_EVENT
     }
 

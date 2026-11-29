@@ -102,7 +102,9 @@ public class SheetsWriter {
         LOG.info("sheets.clients.complete sheet={} rows={}", sheet, clientRows.size() - 1);
     }
 
-    /** Данные для клиентской таблицы: концерт, страна, дата, сектор, количество, итоговая стоимость одного билета с комиссией. */
+    /**
+     * Данные для клиентской таблицы: концерт, страна, дата, сектор, количество, итоговая стоимость одного билета с комиссией.
+     */
     static List<List<Object>> prepareClientRows(List<Lot> lots, Rates rates) {
         List<List<Object>> rows = new ArrayList<>();
         for (Lot l : lots) {
@@ -139,7 +141,9 @@ public class SheetsWriter {
         return out;
     }
 
-    /** Создаёт лист с таким названием, если его нет в документе (иначе Sheets API отвечает «Unable to parse range»). */
+    /**
+     * Создаёт лист с таким названием, если его нет в документе (иначе Sheets API отвечает «Unable to parse range»).
+     */
     private void ensureSheet(String docId, String title) throws Exception {
         var all = sheets.spreadsheets().get(docId).setFields("sheets.properties.title").execute().getSheets();
         for (var sh : all) if (title.equals(sh.getProperties().getTitle())) return;

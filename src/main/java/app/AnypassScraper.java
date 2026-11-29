@@ -3,13 +3,7 @@ package app;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitUntilState;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -73,7 +67,9 @@ public class AnypassScraper {
 
     private static final String NO_PARTIAL = "バラ購入不可";
 
-    /** Ждём либо ссылки на лоты, либо счётчик "出品数" (он есть и при 0 лотов). */
+    /**
+     * Ждём либо ссылки на лоты, либо счётчик "出品数" (он есть и при 0 лотов).
+     */
     private static final String READY_JS = """
             () => !!document.querySelector('a[href*="/resale/"]')
                 || (document.body.innerText || '').includes('出品数')
@@ -129,7 +125,7 @@ public class AnypassScraper {
      * При обрыве после частичного сбора бросает
      * {@link TixxaScraper.PartialScrapeException} с собранными лотами.
      */
-    public List<Lot> scrapeAll(Page page) {
+    public List<Lot> scrape(Page page) {
 
         Map<String, Lot> lots = new LinkedHashMap<>();
         Map<String, Event> events = new HashMap<>();
