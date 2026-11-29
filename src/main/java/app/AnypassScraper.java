@@ -2,6 +2,8 @@ package app;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitUntilState;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.*;
 import java.util.regex.Matcher;
@@ -17,23 +19,17 @@ import java.util.regex.Pattern;
  */
 public class AnypassScraper {
 
-    private static final org.apache.logging.log4j.Logger LOG =
-            org.apache.logging.log4j.LogManager.getLogger(AnypassScraper.class);
-
+    private static final Logger LOG = LogManager.getLogger(AnypassScraper.class);
     static final String LIST_URL = "https://store.anypass.jp/resale-list";
-
     private static final String SITE = "anypass";
     private static final String CURRENCY = "JPY";
-
     private static final int OPEN_RETRIES = 3;
     private static final int MAX_PAGES = 400;
     private static final long PAGE_DELAY_MS = 400;
-
     private static final String[] MONTHS = {
             "янв", "фев", "марта", "апр", "мая", "июн",
             "июл", "авг", "сен", "окт", "ноя", "дек"
     };
-
     private static final String PREFECTURES = String.join("|",
             "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
             "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
@@ -50,20 +46,10 @@ public class AnypassScraper {
      * バンテリンドーム ナゴヤ(Vantelin Dome Nagoya) 2026/12/06 15:00 / 17:00
      * S指定席 × 2枚 バラ購入不可 ¥23,000/1枚
      */
-    private static final Pattern LISTING = Pattern.compile(
-            "^(.+?) (\\d{4})/(\\d{2})/(\\d{2})"
-            + "(?: (\\d{1,2}:\\d{2})(?: / (\\d{1,2}:\\d{2}))?)?"
-            + " (.+?) ?[×✕] ?(\\d+)枚(.*?)¥([\\d,]+)/1枚");
-
-    private static final Pattern PREF_SPLIT =
-            Pattern.compile("^(.*?) (" + PREFECTURES + ") (.+)$");
-
-    private static final Pattern LOT_ID =
-            Pattern.compile("/resale/(\\d+)(?:[/?#]|$)");
-
-    private static final Pattern PAGE_PARAM =
-            Pattern.compile("[?&]page=(\\d+)");
-
+    private static final Pattern LISTING = Pattern.compile("^(.+?) (\\d{4})/(\\d{2})/(\\d{2})(?: (\\d{1,2}:\\d{2})(?: / (\\d{1,2}:\\d{2}))?)? (.+?) ?[×✕] ?(\\d+)枚(.*?)¥([\\d,]+)/1枚".formatted());
+    private static final Pattern PREF_SPLIT = Pattern.compile("^(.*?) (" + PREFECTURES + ") (.+)$");
+    private static final Pattern LOT_ID = Pattern.compile("/resale/(\\d+)(?:[/?#]|$)");
+    private static final Pattern PAGE_PARAM = Pattern.compile("[?&]page=(\\d+)");
     private static final String NO_PARTIAL = "バラ購入不可";
 
     /**

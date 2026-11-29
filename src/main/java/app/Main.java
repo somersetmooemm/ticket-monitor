@@ -98,19 +98,11 @@ public class Main {
                     };
 
                     if (lots.isEmpty()) {
-                        throw new IllegalStateException(
-                                "Парсер вернул 0 лотов: данные не подтверждены"
-                        );
+                        throw new IllegalStateException("Парсер вернул 0 лотов: данные не подтверждены");
                     }
 
-                    LOG.info(
-                            "event.ok label={} count={}",
-                            label,
-                            lots.size()
-                    );
-
+                    LOG.info("event.ok label={} count={}", label, lots.size());
                     all.addAll(lots);
-
                 } catch (TixxaScraper.PartialScrapeException ex) {
 
                     List<Lot> partial = ex.getPartialLots();
