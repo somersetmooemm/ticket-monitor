@@ -2,10 +2,14 @@ package app;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitUntilState;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,17 +23,24 @@ import java.util.regex.Pattern;
  */
 public class AnypassScraper {
 
-    private static final Logger LOG = LogManager.getLogger(AnypassScraper.class);
+    private static final org.apache.logging.log4j.Logger LOG =
+            org.apache.logging.log4j.LogManager.getLogger(AnypassScraper.class);
+
     static final String LIST_URL = "https://store.anypass.jp/resale-list";
+
     private static final String SITE = "anypass";
+    private static final String COUNTRY = "Япония";
     private static final String CURRENCY = "JPY";
+
     private static final int OPEN_RETRIES = 3;
     private static final int MAX_PAGES = 400;
     private static final long PAGE_DELAY_MS = 400;
+
     private static final String[] MONTHS = {
             "янв", "фев", "марта", "апр", "мая", "июн",
             "июл", "авг", "сен", "окт", "ноя", "дек"
     };
+
     private static final String PREFECTURES = String.join("|",
             "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
             "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
@@ -46,15 +57,23 @@ public class AnypassScraper {
      * バンテリンドーム ナゴヤ(Vantelin Dome Nagoya) 2026/12/06 15:00 / 17:00
      * S指定席 × 2枚 バラ購入不可 ¥23,000/1枚
      */
-    private static final Pattern LISTING = Pattern.compile("^(.+?) (\\d{4})/(\\d{2})/(\\d{2})(?: (\\d{1,2}:\\d{2})(?: / (\\d{1,2}:\\d{2}))?)? (.+?) ?[×✕] ?(\\d+)枚(.*?)¥([\\d,]+)/1枚".formatted());
-    private static final Pattern PREF_SPLIT = Pattern.compile("^(.*?) (" + PREFECTURES + ") (.+)$");
-    private static final Pattern LOT_ID = Pattern.compile("/resale/(\\d+)(?:[/?#]|$)");
-    private static final Pattern PAGE_PARAM = Pattern.compile("[?&]page=(\\d+)");
+    private static final Pattern LISTING = Pattern.compile(
+            "^(.+?) (\\d{4})/(\\d{2})/(\\d{2})"
+            + "(?: (\\d{1,2}:\\d{2})(?: / (\\d{1,2}:\\d{2}))?)?"
+            + " (.+?) ?[×✕] ?(\\d+)枚(.*?)¥([\\d,]+)/1枚");
+
+    private static final Pattern PREF_SPLIT =
+            Pattern.compile("^(.*?) (" + PREFECTURES + ") (.+)$");
+
+    private static final Pattern LOT_ID =
+            Pattern.compile("/resale/(\\d+)(?:[/?#]|$)");
+
+    private static final Pattern PAGE_PARAM =
+            Pattern.compile("[?&]page=(\\d+)");
+
     private static final String NO_PARTIAL = "バラ購入不可";
 
-    /**
-     * Ждём либо ссылки на лоты, либо счётчик "出品数" (он есть и при 0 лотов).
-     */
+    /** Ждём либо ссылки на лоты, либо счётчик "出品数" (он есть и при 0 лотов). */
     private static final String READY_JS = """
             () => !!document.querySelector('a[href*="/resale/"]')
                 || (document.body.innerText || '').includes('出品数')
@@ -110,7 +129,8 @@ public class AnypassScraper {
      * При обрыве после частичного сбора бросает
      * {@link TixxaScraper.PartialScrapeException} с собранными лотами.
      */
-    public List<Lot> scrape(Page page) {
+    public List<Lot> scrapeAll(Page page) {
+
         Map<String, Lot> lots = new LinkedHashMap<>();
         Map<String, Event> events = new HashMap<>();
         Set<String> visited = new HashSet<>();
@@ -131,7 +151,11 @@ public class AnypassScraper {
                 }
 
                 if (!openPage(page, url)) {
-                    throw new IllegalStateException("anypass: не удалось открыть страницу %d; прочитано %d, лотов %d".formatted(p, pagesRead, lots.size()));
+                    throw new IllegalStateException(
+                            "anypass: не удалось открыть страницу " + p
+                            + "; прочитано " + pagesRead
+                            + ", лотов " + lots.size()
+                    );
                 }
 
                 if (p == 1) {
@@ -143,20 +167,31 @@ public class AnypassScraper {
                 PageResult res = collect(page, events, lots, p);
 
                 if (res.invalid() > 0) {
-                    throw new IllegalStateException("anypass: не разобрано лотов на странице %d: %d".formatted(p, res.invalid()));
+                    throw new IllegalStateException(
+                            "anypass: не разобрано лотов на странице "
+                            + p + ": " + res.invalid()
+                    );
                 }
 
                 if (res.onPage() == 0) {
+
                     if (p == 1) {
+
                         if (expected == 0) {
                             LOG.info("anypass.empty");
                             return List.of();
                         }
 
-                        throw new IllegalStateException("anypass: на первой странице нет лотов (ожидалось %d)".formatted(expected));
+                        throw new IllegalStateException(
+                                "anypass: на первой странице нет лотов"
+                                + " (ожидалось " + expected + ")"
+                        );
                     }
 
-                    LOG.info("anypass.pagination.end page={} reason=empty-page", p);
+                    LOG.info(
+                            "anypass.pagination.end page={} reason=empty-page",
+                            p
+                    );
 
                     finished = true;
                     break;
@@ -166,17 +201,26 @@ public class AnypassScraper {
 
                 int added = lots.size() - before;
 
-                LOG.info("anypass.page page={} onPage={} added={} total={} expected={}", p, res.onPage(), added, lots.size(), expected);
+                LOG.info(
+                        "anypass.page page={} onPage={} added={} total={} expected={}",
+                        p, res.onPage(), added, lots.size(), expected
+                );
 
                 if (p > 1 && added == 0) {
-                    throw new IllegalStateException("anypass: страница %d не дала новых лотов; сбор неполный".formatted(p));
+                    throw new IllegalStateException(
+                            "anypass: страница " + p
+                            + " не дала новых лотов; сбор неполный"
+                    );
                 }
 
                 String next = nextPageUrl(page);
 
                 if (next == null) {
 
-                    LOG.info("anypass.pagination.end page={} reason=no-next-link", p);
+                    LOG.info(
+                            "anypass.pagination.end page={} reason=no-next-link",
+                            p
+                    );
 
                     finished = true;
                     break;
@@ -188,7 +232,9 @@ public class AnypassScraper {
             }
 
             if (!finished) {
-                throw new IllegalStateException("anypass: превышен лимит страниц " + MAX_PAGES);
+                throw new IllegalStateException(
+                        "anypass: превышен лимит страниц " + MAX_PAGES
+                );
             }
 
         } catch (RuntimeException ex) {
@@ -199,16 +245,31 @@ public class AnypassScraper {
 
             List<Lot> partial = new ArrayList<>(lots.values());
 
-            LOG.error("anypass.partial collected={} reason={}", partial.size(), ex.toString());
+            LOG.error(
+                    "anypass.partial collected={} reason={}",
+                    partial.size(),
+                    ex.toString()
+            );
 
-            throw new TixxaScraper.PartialScrapeException("Неполная выгрузка anypass: %d лотов. %s".formatted(partial.size(), ex.getMessage()), ex, partial);
+            throw new TixxaScraper.PartialScrapeException(
+                    "Неполная выгрузка anypass: " + partial.size()
+                    + " лотов. " + ex.getMessage(),
+                    ex,
+                    partial
+            );
         }
 
         if (expected >= 0 && expected != lots.size()) {
-            LOG.warn("anypass.total.mismatch expected={} collected={}", expected, lots.size());
+            LOG.warn(
+                    "anypass.total.mismatch expected={} collected={}",
+                    expected, lots.size()
+            );
         }
 
-        LOG.info("anypass.complete pages={} lots={} events={} expected={}", pagesRead, lots.size(), events.size(), expected);
+        LOG.info(
+                "anypass.complete pages={} lots={} events={} expected={}",
+                pagesRead, lots.size(), events.size(), expected
+        );
 
         return new ArrayList<>(lots.values());
     }
@@ -220,7 +281,10 @@ public class AnypassScraper {
             int pageNumber
     ) {
 
-        Object res = page.evalOnSelectorAll("a[href*='/resale/']", "els => els.map(e => [e.href, e.innerText])");
+        Object res = page.evalOnSelectorAll(
+                "a[href*='/resale/']",
+                "els => els.map(e => [e.href, e.innerText])"
+        );
 
         Set<String> seen = new HashSet<>();
         int invalid = 0;
@@ -251,7 +315,11 @@ public class AnypassScraper {
                 listing = parseListing(text);
             } catch (IllegalArgumentException ex) {
 
-                LOG.warn("anypass.invalidListing page={} text={}", pageNumber, text.substring(0, Math.min(text.length(), 300)));
+                LOG.warn(
+                        "anypass.invalidListing page={} text={}",
+                        pageNumber,
+                        text.substring(0, Math.min(text.length(), 300))
+                );
 
                 invalid++;
                 continue;
@@ -260,7 +328,12 @@ public class AnypassScraper {
             String name = eventName(listing);
             String date = eventDate(listing);
 
-            Event ev = events.computeIfAbsent(name + "|" + date, k -> new Event(SITE, name, listing.prefecture(), date, LIST_URL));
+            Event ev = events.computeIfAbsent(
+                    name + "|" + date,
+                    k -> new Event(
+                            SITE, name, listing.prefecture(), COUNTRY, date, LIST_URL
+                    )
+            );
 
             lots.putIfAbsent("anypass:" + id, toLot(ev, href, listing));
         }
@@ -272,7 +345,10 @@ public class AnypassScraper {
 
         for (int attempt = 1; attempt <= OPEN_RETRIES; attempt++) {
 
-            LOG.info("anypass.navigation page={} attempt={}/{}", pageNumber(url), attempt, OPEN_RETRIES);
+            LOG.info(
+                    "anypass.navigation page={} attempt={}/{}",
+                    pageNumber(url), attempt, OPEN_RETRIES
+            );
 
             try {
 

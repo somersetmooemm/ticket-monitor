@@ -21,7 +21,7 @@ class AnypassScraperTest {
             "https://store.anypass.jp/resale/419203/?t=eyJjaXBoZXIiOiJmYWI0In0=";
 
     private static final Event EVENT = new Event(
-            "anypass", "BIGBANG", "愛知県", "6 дек 17:00", AnypassScraper.LIST_URL);
+            "anypass", "BIGBANG", "愛知県", "Япония", "6 дек 17:00", AnypassScraper.LIST_URL);
 
     // ------------------------------------------------------------------
 

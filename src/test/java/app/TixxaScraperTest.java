@@ -13,7 +13,7 @@ class TixxaScraperTest {
     private static final String BASE = "https://tixxa.co/concert-123/";
 
     private static final Event EVENT = new Event(
-            "tixxa", "BTS", "Bangkok", "2026-12-03", "https://tixxa.co/concert-123");
+            "tixxa", "BTS", "Bangkok", "Thailand", "2026-12-03", "https://tixxa.co/concert-123");
 
     private static final String TEXT =
             "03 12/26 Zone W3O: Seat OL 08, OL 21 Ticket original price 3,300.00 THB "
@@ -117,7 +117,7 @@ class TixxaScraperTest {
         @Test
         void acceptsEventUrlWithTrailingSlash() {
             Event event = new Event(
-                    "tixxa", "BTS", "Bangkok", "2026-12-03", "https://tixxa.co/concert-123/");
+                    "tixxa", "BTS", "Bangkok", "Thailand", "2026-12-03", "https://tixxa.co/concert-123/");
 
             Lot lot = TixxaScraper.parseLot(event, BASE + "456", TEXT);
 
@@ -163,7 +163,7 @@ class TixxaScraperTest {
         @Test
         void eventUrlWithoutIdIsRejected() {
             Event noId = new Event(
-                    "tixxa", "BTS", "Bangkok", "2026-12-03", "https://tixxa.co/concert");
+                    "tixxa", "BTS", "Bangkok", "Thailand", "2026-12-03", "https://tixxa.co/concert");
 
             assertThrows(IllegalArgumentException.class,
                     () -> TixxaScraper.parseLot(noId, "https://tixxa.co/concert/456", TEXT));
