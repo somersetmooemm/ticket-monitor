@@ -3,13 +3,7 @@ package app;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitUntilState;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -202,10 +196,7 @@ public class AnypassScraper {
                 PageResult res = collect(page, events, lots, p);
 
                 if (res.invalid() > 0) {
-                    throw new IllegalStateException(
-                            "anypass: не разобрано лотов на странице "
-                            + p + ": " + res.invalid()
-                    );
+                    throw new IllegalStateException("anypass: не разобрано лотов на странице %d: %d".formatted(p, res.invalid()));
                 }
 
                 if (res.onPage() == 0) {
@@ -217,16 +208,10 @@ public class AnypassScraper {
                             return List.of();
                         }
 
-                        throw new IllegalStateException(
-                                "anypass: на первой странице нет лотов"
-                                + " (ожидалось " + expected + ")"
-                        );
+                        throw new IllegalStateException("anypass: на первой странице нет лотов (ожидалось " + expected + ")");
                     }
 
-                    LOG.info(
-                            "anypass.pagination.end page={} reason=empty-page",
-                            p
-                    );
+                    LOG.info("anypass.pagination.end page={} reason=empty-page", p);
 
                     finished = true;
                     break;
@@ -386,36 +371,17 @@ public class AnypassScraper {
     }
 
     private boolean openPage(Page page, String url) {
-
         for (int attempt = 1; attempt <= OPEN_RETRIES; attempt++) {
-
-            LOG.info(
-                    "anypass.navigation page={} attempt={}/{}",
-                    pageNumber(url), attempt, OPEN_RETRIES
-            );
+            LOG.info("anypass.navigation page={} attempt={}/{}", pageNumber(url), attempt, OPEN_RETRIES);
 
             try {
-
-                page.navigate(
-                        url,
-                        new Page.NavigateOptions()
-                                .setWaitUntil(WaitUntilState.DOMCONTENTLOADED)
-                                .setTimeout(30_000)
-                );
-
-                waitForListing(page);
-
-                return true;
-
+                page.navigate(url, new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED).setTimeout(30_000));
+                if (waitForListing(page)) {
+                    return true;
+                }
+                throw new IllegalStateException("список не появился");
             } catch (Exception ex) {
-
-                LOG.warn(
-                        "anypass.navigation.failed page={} attempt={} reason={}",
-                        pageNumber(url),
-                        attempt,
-                        shortReason(ex)
-                );
-
+                LOG.warn("anypass.navigation.failed page={} attempt={} reason={}", pageNumber(url), attempt, shortReason(ex));
                 page.waitForTimeout(1000L * attempt);
             }
         }
@@ -429,20 +395,28 @@ public class AnypassScraper {
      * Ожидание наполнения карточек. Таймаут не фатален: дальше разбор сам
      * решит, есть ли на странице нормальные лоты.
      */
-    private void waitForListing(Page page) {
-
+    private boolean waitForListing(Page page) {
         try {
             page.waitForFunction(
                     READY_JS,
                     null,
                     new Page.WaitForFunctionOptions().setTimeout(10_000)
             );
+            return true;
         } catch (Exception ex) {
-            LOG.warn(
-                    "anypass.listing.wait.failed url={} reason={}",
-                    page.url(),
-                    shortReason(ex)
-            );
+            LOG.warn("anypass.listing.wait.failed url={} reason={}",
+                    page.url(), shortReason(ex));
+            try {
+                page.screenshot(new Page.ScreenshotOptions()
+                        .setPath(java.nio.file.Paths.get(
+                                "target/debug/anypass-" + System.currentTimeMillis() + ".png"))
+                        .setFullPage(true));
+                // если ссылки на лоты есть, разбор сам проверит карточки
+                return page.locator("a[href*='/resale/']").count() > 0;
+            } catch (Exception debugEx) {
+                LOG.warn("anypass.debug.failed reason={}", shortReason(debugEx));
+                return false;
+            }
         }
     }
 
@@ -465,6 +439,7 @@ public class AnypassScraper {
             return Integer.parseInt(String.valueOf(res).replace(",", ""));
 
         } catch (Exception ex) {
+            LOG.warn("anypass.expected.failed reason={}", shortReason(ex));
             return -1;
         }
     }
