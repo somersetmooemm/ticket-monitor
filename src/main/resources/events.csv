@@ -2,13 +2,6 @@
 # Разделитель - точка с запятой. platform: tixxa или tixbay. country - страна для листа клиентов.
 # Для tixbay одна ссылка = одна дата (eventId меняется по датам).
 enabled;platform;name;city;country;date;url
-yes;tixxa;BTS ARIRANG;Бангкок;Таиланд;3 дек;https://tixxa.co/en/3-dec-bts-world-tour-arirang-in-bangkok-1119
-yes;tixxa;BTS ARIRANG;Бангкок;Таиланд;5 дек;https://tixxa.co/en/5-dec-bts-world-tour-arirang-in-bangkok-1120
-yes;tixxa;BTS ARIRANG;Бангкок;Таиланд;6 дек;https://tixxa.co/en/6-dec-bts-world-tour-arirang-in-bangkok-1121
-yes;tixxa;BTS ARIRANG;Куала-Лумпур;Малайзия;12 дек;https://tixxa.co/en/12-dec-bts-world-tour-arirang-in-kuala-lumpur-1122
-yes;tixxa;BTS ARIRANG;Куала-Лумпур;Малайзия;13 дек;https://tixxa.co/en/13-dec-bts-world-tour-arirang-in-kuala-lumpur-1123
-yes;tixbay;BTS ARIRANG;Куала-Лумпур;Малайзия;12 дек;https://tixbay.com/seat?activityId=214242&eventId=3017308
-yes;tixbay;BTS ARIRANG;Куала-Лумпур;Малайзия;13 дек;https://tixbay.com/seat?activityId=214242&eventId=3017309
 yes;tixxa;BTS ARIRANG;Сингапур;Сингапур;17 дек;https://tixxa.co/en/17-dec-bts-world-tour-arirang-in-singapore-1124
 yes;tixxa;BTS ARIRANG;Сингапур;Сингапур;19 дек;https://tixxa.co/en/19-dec-bts-world-tour-arirang-in-singapore-1125
 yes;tixxa;BTS ARIRANG;Сингапур;Сингапур;20 дек;https://tixxa.co/en/20-dec-bts-world-tour-arirang-in-singapore-1126
