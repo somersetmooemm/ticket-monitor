@@ -14,7 +14,7 @@ final class Cost {
 
     /**
      * Стоимость одного билета:
-     * курс ЦБ + 10%, комиссия 32000 RUB,
+     * курс ЦБ + 8%, комиссия 32000 RUB,
      * округление вверх до 1000 RUB.
      */
     static long totalRub(Lot lot, Rates rates) {

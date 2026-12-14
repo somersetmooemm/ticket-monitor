@@ -10,25 +10,17 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class Main {
 
-    private static final org.apache.logging.log4j.Logger LOG =
-            org.apache.logging.log4j.LogManager.getLogger(Main.class);
+    private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger(Main.class);
 
-    private static final String UA =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-            + "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+    private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-    static boolean tooManyFailures(int total, int failed) {
-
+    public static boolean tooManyFailures(int total, int failed) {
         if (total <= 0) {
-            throw new IllegalArgumentException(
-                    "Количество событий должно быть положительным"
-            );
+            throw new IllegalArgumentException("Количество событий должно быть положительным");
         }
 
         if (failed < 0 || failed > total) {
-            throw new IllegalArgumentException(
-                    "Некорректное количество ошибок"
-            );
+            throw new IllegalArgumentException("Некорректное количество ошибок");
         }
 
         return (long) failed * 4 >= total;
@@ -48,9 +40,7 @@ public class Main {
         LOG.info("run.start events={}", events.size());
 
         if (events.isEmpty()) {
-            throw new IllegalStateException(
-                    "Список событий пуст: не обновляем таблицу"
-            );
+            throw new IllegalStateException("Список событий пуст: не обновляем таблицу");
         }
 
         SheetsWriter sheets = new SheetsWriter();
@@ -61,31 +51,24 @@ public class Main {
 
         try (Playwright pw = Playwright.create()) {
 
-            Browser browser = pw.chromium().launch(
-                    new BrowserType.LaunchOptions()
-                            .setHeadless(true)
-            );
+            Browser browser = pw.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
 
             TixxaScraper tixxa = new TixxaScraper();
             TixbayScraper tixbay = new TixbayScraper();
             AnypassScraper anypass = new AnypassScraper();
 
             for (Event e : events) {
-
                 String label = e.name()
                                + " " + e.city()
                                + " " + e.date()
                                + " [" + e.platform() + "]";
 
-                BrowserContext ctx = browser.newContext(
+                try (BrowserContext ctx = browser.newContext(
                         new Browser.NewContextOptions()
                                 .setUserAgent(UA)
                                 .setLocale(localeFor(e.platform()))
                                 .setViewportSize(1400, 1000)
-                );
-
-                try {
-
+                )) {
                     Page page = ctx.newPage();
 
                     List<Lot> lots = switch (e.platform()) {
@@ -104,17 +87,10 @@ public class Main {
                     LOG.info("event.ok label={} count={}", label, lots.size());
                     all.addAll(lots);
                 } catch (TixxaScraper.PartialScrapeException ex) {
-
                     List<Lot> partial = ex.getPartialLots();
-
                     all.addAll(partial);
-
                     failed.add(e.url());
-
-                    errors.add(new String[]{
-                            label,
-                            "НЕ ПРОВЕРЕНО: " + ex.getMessage()
-                    });
+                    errors.add(new String[]{label, "НЕ ПРОВЕРЕНО: " + ex.getMessage()});
 
                     LOG.warn(
                             "event.partial label={} savedLots={} reason={}",
@@ -138,8 +114,6 @@ public class Main {
                             String.valueOf(ex.getMessage())
                     });
 
-                } finally {
-                    ctx.close();
                 }
 
                 Thread.sleep(

@@ -16,17 +16,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class SheetsWriter {
+
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger(SheetsWriter.class);
     static final String MANAGER = "Предложения для менеджера";
     static final String CLIENTS = "Предложения для клиента";
-
-    private static final List<Object> CLIENT_HEADER = List.of(
-            "Название концерта", "Страна", "Дата", "Сектор", "Количество", "Итоговая стоимость за 1 шт. (₽)");
-
-    private static final List<Object> HEADER = List.of(
-            "Концерт", "Город", "Дата", "Площадка", "Категория", "Кол-во", "Место",
-            "Цена за 1 шт.", "Валюта", "Итоговая стоимость за 1 шт. (₽)", "Макс. мест подряд", "Можно взять рядом (шт.)",
-            "Ссылка", "Обновлено", "ID лота", "ID события");
+    private static final List<Object> CLIENT_HEADER = List.of("Название концерта", "Страна", "Дата", "Сектор", "Количество", "Итоговая стоимость за 1 шт. (₽)");
+    private static final List<Object> HEADER = List.of("Концерт", "Город", "Дата", "Площадка", "Категория", "Кол-во", "Место", "Цена за 1 шт.", "Валюта", "Итоговая стоимость за 1 шт. (₽)", "Макс. мест подряд", "Можно взять рядом (шт.)", "Ссылка", "Обновлено", "ID лота", "ID события");
+    private static final String HK_SPREADSHEET_ID = "10UMDANNOFQfw9-exozhlRUH8TaF3qb3H_zI14DJUrHU";
+    private static final long HK_DISCOUNT = 32_000 - 10_000;
 
     private final Sheets sheets;
     private final String id;
@@ -68,6 +65,7 @@ public class SheetsWriter {
         LOG.info("sheets.replace.complete currentLots={} failedEvents={}", lots.size(), failedEvents.size());
 
         writeClients(clientRows);
+        writeHongKong(lots, rates);
     }
 
     /**
@@ -158,5 +156,31 @@ public class SheetsWriter {
 
     private static String q(String sheet) {
         return "'" + sheet + "'";
+    }
+
+    private void writeHongKong(List<Lot> lots, Rates rates) throws Exception {
+        List<Lot> selected = lots.stream()
+                .filter(l -> l.event().name().startsWith("BTS")
+                             && "Гонконг".equals(l.event().city())
+                             && "6 марта".equals(l.event().date()))
+                .toList();
+
+        List<List<Object>> rows = prepareClientRows(selected, rates);
+        for (int i = 1; i < rows.size(); i++) { // 0 = заголовок
+            if (rows.get(i).get(5) instanceof Long total) {
+                rows.get(i).set(5, total - HK_DISCOUNT);
+            }
+        }
+
+        String sheet = sheets.spreadsheets().get(HK_SPREADSHEET_ID)
+                .setFields("sheets.properties.title").execute()
+                .getSheets().get(0).getProperties().getTitle();
+
+        sheets.spreadsheets().values().clear(HK_SPREADSHEET_ID, q(sheet),
+                new com.google.api.services.sheets.v4.model.ClearValuesRequest()).execute();
+        sheets.spreadsheets().values().update(HK_SPREADSHEET_ID, q(sheet) + "!A1:F" + rows.size(),
+                        new ValueRange().setValues(rows))
+                .setValueInputOption("RAW").execute();
+        LOG.info("sheets.hongkong.complete rows={}", rows.size() - 1);
     }
 }
