@@ -2,8 +2,6 @@
 # Разделитель - точка с запятой. platform: tixxa или tixbay. country - страна для листа клиентов.
 # Для tixbay одна ссылка = одна дата (eventId меняется по датам).
 enabled;platform;name;city;country;date;url
-yes;tixxa;BTS ARIRANG;Сингапур;Сингапур;17 дек;https://tixxa.co/en/17-dec-bts-world-tour-arirang-in-singapore-1124
-yes;tixxa;BTS ARIRANG;Сингапур;Сингапур;19 дек;https://tixxa.co/en/19-dec-bts-world-tour-arirang-in-singapore-1125
 yes;tixxa;BTS ARIRANG;Сингапур;Сингапур;20 дек;https://tixxa.co/en/20-dec-bts-world-tour-arirang-in-singapore-1126
 yes;tixxa;BTS ARIRANG;Сингапур;Сингапур;22 дек;https://tixxa.co/en/22-dec-bts-world-tour-arirang-in-singapore-1127
 yes;tixbay;BTS ARIRANG;Сингапур;Сингапур;20 дек;https://tixbay.com/seat?activityId=214240&eventId=3017303
